@@ -39,11 +39,15 @@ namespace SoundControl
             {
                 Text = "SoundControl",
                 Visible = true,
-                ContextMenuStrip = BuildMenu()
             };
+            _trayMenu = new TrayMenu(this);
             _tray.MouseClick += (_, args) =>
             {
                 if (args.Button == Forms.MouseButtons.Left) _flyout.Toggle();
+            };
+            _tray.MouseUp += (_, args) =>
+            {
+                if (args.Button == Forms.MouseButtons.Right) { _flyout.HideIfOpen(); _trayMenu.Show(); }
             };
 
             _trayEnumerator = new MMDeviceEnumerator();
@@ -52,7 +56,6 @@ namespace SoundControl
             _trayTimer.Tick += (_, _) => UpdateTrayIcon();
             _trayTimer.Start();
 
-            Updater.Changed += () => { if (_updateItem != null) _updateItem.Text = Updater.MenuText; };
             if (Updater.UpdatedFrom() is string prev)
                 Notify(L.UpdatedFromTo(prev, Updater.CurrentVersionText));
             Updater.Start();
@@ -60,7 +63,7 @@ namespace SoundControl
 
         public Updater Updater => _updater ??= new Updater(this);
         private Updater? _updater;
-        private Forms.ToolStripMenuItem? _updateItem;
+        private TrayMenu? _trayMenu;
 
         public bool FlyoutOpen => _flyout?.IsVisible == true;
 
@@ -76,33 +79,7 @@ namespace SoundControl
             Shutdown();
         }
 
-        private Forms.ContextMenuStrip BuildMenu()
-        {
-            var menu = new Forms.ContextMenuStrip();
-            _updateItem = new Forms.ToolStripMenuItem(L.UpdCheck, null, (_, _) => Updater.MenuAction());
-            var versionItem = new Forms.ToolStripMenuItem($"SoundControl {Updater.CurrentVersionText}") { Enabled = false };
-            menu.Opening += (_, _) => _updateItem.Text = Updater.MenuText;
-            var autostart = new Forms.ToolStripMenuItem(L.StartWithWindows) { CheckOnClick = true };
-            menu.Opening += (_, _) => autostart.Checked = Autostart.IsEnabled;
-            autostart.CheckedChanged += (_, _) =>
-            {
-                if (autostart.Checked != Autostart.IsEnabled) Autostart.Set(autostart.Checked);
-            };
-
-            menu.Items.Add(L.MenuSettings, null, (_, _) => ShowSettings());
-            menu.Items.Add(autostart);
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add(L.WindowsMixer, null, (_, _) => StartProcess("sndvol.exe"));
-            menu.Items.Add(L.SoundSettings, null, (_, _) => StartProcess("ms-settings:sound"));
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add(versionItem);
-            menu.Items.Add(_updateItem);
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add(L.Exit, null, (_, _) => Quit());
-            return menu;
-        }
-
-        private static void StartProcess(string target)
+        public static void StartProcess(string target)
         {
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true }); }
             catch { }

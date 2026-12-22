@@ -85,6 +85,8 @@ namespace SoundControl
             _poll.Start();
         }
 
+        public void HideIfOpen() => HideFlyout();
+
         private void HideFlyout()
         {
             if (!IsVisible) return;
