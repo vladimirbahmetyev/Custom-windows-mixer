@@ -48,11 +48,12 @@
 
         <!-- Строка "иконка | имя + слайдер | число" -->
         <DataTemplate x:Key="AppRow" DataType="{x:Type local:AppVm}">
-            <Grid Margin="0,2">
+            <Grid x:Name="Row" Margin="0,2" Background="Transparent">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="34"/>
                     <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="34"/>
+                    <ColumnDefinition Width="30"/>
+                    <ColumnDefinition Width="28"/>
                 </Grid.ColumnDefinitions>
                 <ToggleButton Style="{StaticResource IconToggle}" IsChecked="{Binding Muted}" ToolTip="{x:Static local:L.ToggleMute}">
                     <Grid Width="24" Height="24">
@@ -76,8 +77,24 @@
                     <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{StaticResource FgDim}" TextTrimming="CharacterEllipsis"/>
                     <Slider Value="{Binding Volume, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"/>
                 </StackPanel>
-                <TextBlock Grid.Column="2" Text="{Binding VolumeText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,14,4,0"/>
+                <TextBlock Grid.Column="2" Text="{Binding VolumeText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,14,2,0"/>
+                <!-- спрятать (видна при наведении) / вернуть (для спрятанных — всегда) -->
+                <Button x:Name="HideBtn" Grid.Column="3" Style="{StaticResource FlatButton}" Padding="4" Margin="0,14,0,0"
+                        VerticalAlignment="Center" Click="HideApp_Click" Opacity="0" ToolTip="{x:Static local:L.HideApp}">
+                    <TextBlock x:Name="HideGlyph" Text="&#xED1A;" FontFamily="{StaticResource IconFont}" FontSize="13" Foreground="{StaticResource FgDim}"/>
+                </Button>
             </Grid>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="HideBtn" Property="Opacity" Value="1"/>
+                </Trigger>
+                <DataTrigger Binding="{Binding IsHidden}" Value="True">
+                    <Setter TargetName="Row" Property="Opacity" Value="0.5"/>
+                    <Setter TargetName="HideBtn" Property="Opacity" Value="1"/>
+                    <Setter TargetName="HideBtn" Property="ToolTip" Value="{x:Static local:L.UnhideApp}"/>
+                    <Setter TargetName="HideGlyph" Property="Text" Value="&#xE890;"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
     </Window.Resources>
 
@@ -88,16 +105,23 @@
         <DockPanel Margin="10">
             <!-- Нижняя панель -->
             <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                <ToggleButton x:Name="ShowAllToggle" HorizontalAlignment="Left" Style="{x:Null}" Focusable="False"
-                              Checked="ShowAll_Changed" Unchecked="ShowAll_Changed" Cursor="Hand">
+                <ToggleButton x:Name="ShowHiddenToggle" HorizontalAlignment="Left" Style="{x:Null}" Focusable="False"
+                              Checked="ShowHidden_Changed" Unchecked="ShowHidden_Changed" Cursor="Hand">
                     <ToggleButton.Template>
                         <ControlTemplate TargetType="ToggleButton">
                             <Border x:Name="B" Background="Transparent" CornerRadius="4" Padding="8,4">
-                                <TextBlock x:Name="T" Text="{x:Static local:L.ShowAllApps}" Foreground="{StaticResource FgDim}"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="G" Text="&#xE890;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                               VerticalAlignment="Center" Foreground="{StaticResource FgDim}"/>
+                                    <TextBlock x:Name="T" Text="{x:Static local:L.ShowHidden}" Margin="8,0,0,0" Foreground="{StaticResource FgDim}"/>
+                                </StackPanel>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsChecked" Value="True">
-                                    <Setter TargetName="T" Property="Text" Value="{x:Static local:L.OnlyChanged}"/>
+                                    <Setter TargetName="T" Property="Text" Value="{x:Static local:L.HideHidden}"/>
+                                    <Setter TargetName="G" Property="Text" Value="&#xED1A;"/>
+                                    <Setter TargetName="T" Property="Foreground" Value="{StaticResource Accent}"/>
+                                    <Setter TargetName="G" Property="Foreground" Value="{StaticResource Accent}"/>
                                 </Trigger>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="B" Property="Background" Value="{StaticResource Hover}"/>
@@ -212,7 +236,7 @@
                                     <!-- Приложения -->
                                     <ItemsControl ItemsSource="{Binding Apps}" ItemTemplate="{StaticResource AppRow}" Margin="12,4,0,0"/>
                                     <TextBlock Margin="18,2,0,4" FontSize="11" Foreground="{StaticResource FgDim}"
-                                               Text="{x:Static local:L.AllAppsDefault}"
+                                               Text="{Binding EmptyText}"
                                                Visibility="{Binding HasNoApps, Converter={StaticResource BoolToVis}}"/>
                                 </StackPanel>
                             </Border>

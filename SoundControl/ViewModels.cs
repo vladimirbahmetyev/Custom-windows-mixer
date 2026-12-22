@@ -43,21 +43,18 @@ namespace SoundControl
                 if (_muted == value) return;
                 _muted = value;
                 ApplyMute(value);
-                Raise(); Raise(nameof(IsModified));
+                Raise();
             }
         }
 
         public string VolumeText => ((int)_volume).ToString();
 
-        /// <summary>Громкость отличается от стандартной (100%) или выключен звук.</summary>
-        public bool IsModified => _muted || _volume < 99.5;
 
         protected void UpdateFromSystem(float volume01, bool muted)
         {
             double v = Math.Round(volume01 * 100);
             if (Math.Abs(_volume - v) >= 0.01) { _volume = v; Raise(nameof(Volume)); Raise(nameof(VolumeText)); }
             if (_muted != muted) { _muted = muted; Raise(nameof(Muted)); }
-            Raise(nameof(IsModified));
         }
 
         protected abstract void ApplyVolume(float v01);
@@ -71,6 +68,10 @@ namespace SoundControl
         public string Key { get; }
         public string Name { get; private set; }
         public ImageSource? Icon { get; }
+
+        private bool _isHidden;
+        /// <summary>Пользователь спрятал приложение (видно только в режиме «Show hidden»).</summary>
+        public bool IsHidden { get => _isHidden; set { if (_isHidden != value) { _isHidden = value; Raise(); } } }
 
         public AppVm(AppSnapshot s)
         {
@@ -90,7 +91,6 @@ namespace SoundControl
         protected override void ApplyVolume(float v01)
         {
             foreach (var v in _volumes) { try { v.Volume = v01; } catch { } }
-            Raise(nameof(IsModified));
         }
 
         protected override void ApplyMute(bool muted)
@@ -108,20 +108,20 @@ namespace SoundControl
         public bool IsDefault { get; private set; }
         public ObservableCollection<AppVm> Apps { get; } = new();
 
-        private bool _hasHiddenApps;
-        public bool HasHiddenApps { get => _hasHiddenApps; private set { if (_hasHiddenApps != value) { _hasHiddenApps = value; Raise(); } } }
-
         private bool _hasNoApps;
         public bool HasNoApps { get => _hasNoApps; private set { if (_hasNoApps != value) { _hasNoApps = value; Raise(); } } }
+
+        private string _emptyText = "";
+        /// <summary>Что написать, когда список пуст: никто не играет звук или всё спрятано.</summary>
+        public string EmptyText { get => _emptyText; private set { if (_emptyText != value) { _emptyText = value; Raise(); } } }
 
         public DeviceVm(DeviceSnapshot s)
         {
             Id = s.Info.Id;
             Name = s.Info.Name;
-            Update(s, showAll: false);
         }
 
-        public void Update(DeviceSnapshot s, bool showAll)
+        public void Update(DeviceSnapshot s, bool showHidden, ISet<string> hidden)
         {
             _device = s.Device;
             if (Name != s.Info.Name) { Name = s.Info.Name; Raise(nameof(Name)); }
@@ -140,35 +140,33 @@ namespace SoundControl
             int idx = 0;
             foreach (var snap in s.Apps)
             {
-                bool modified = snap.Muted || snap.Volume < 0.995f;
-                // уже показанное приложение не прячем, пока открыт флайаут — иначе оно исчезнет при перетаскивании к 100%
-                bool show = showAll || modified || byKey.ContainsKey(snap.Key);
-                if (!show) continue;
+                bool isHidden = hidden.Contains(snap.Key);
+                if (isHidden && !showHidden) continue;
 
                 visibleKeys.Add(snap.Key);
                 if (byKey.TryGetValue(snap.Key, out var vm))
                 {
                     vm.Update(snap);
+                    vm.IsHidden = isHidden;
                     int cur = Apps.IndexOf(vm);
                     if (cur != idx) Apps.Move(cur, idx);
                 }
                 else
                 {
-                    Apps.Insert(idx, new AppVm(snap));
+                    Apps.Insert(idx, new AppVm(snap) { IsHidden = isHidden });
                 }
                 idx++;
             }
             for (int i = Apps.Count - 1; i >= 0; i--)
                 if (!visibleKeys.Contains(Apps[i].Key)) Apps.RemoveAt(i);
 
-            HasHiddenApps = !showAll && s.Apps.Count > Apps.Count;
             HasNoApps = Apps.Count == 0;
+            EmptyText = s.Apps.Count == 0 ? L.NoAppsPlaying : L.AllAppsHidden;
         }
 
         protected override void ApplyVolume(float v01)
         {
             try { if (_device != null) _device.AudioEndpointVolume.MasterVolumeLevelScalar = v01; } catch { }
-            Raise(nameof(IsModified));
         }
 
         protected override void ApplyMute(bool muted)

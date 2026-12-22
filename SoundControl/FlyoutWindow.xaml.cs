@@ -49,7 +49,6 @@ namespace SoundControl
             InitializeComponent();
             DevicesList.ItemsSource = _devices;
             SwitcherList.ItemsSource = _switch;
-            ShowAllToggle.IsChecked = _app.Settings.ShowAllApps;
 
             // Пока окно открыто — обновляем громкости/список раз в 500 мс.
             _poll = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -75,6 +74,7 @@ namespace SoundControl
         private void ShowFlyout()
         {
             _screen = Forms.Screen.FromPoint(Forms.Cursor.Position);
+            ShowHiddenToggle.IsChecked = false;
             ShowMixerView(); // всегда открываемся на микшере; заодно сбрасываем "закреплённые" приложения
             Opacity = 0;
             Show();
@@ -97,7 +97,11 @@ namespace SoundControl
 
         private void Refresh()
         {
-            bool showAll = ShowAllToggle.IsChecked == true;
+            bool showHidden = ShowHiddenToggle.IsChecked == true;
+            var hidden = new HashSet<string>(_app.Settings.HiddenApps, StringComparer.OrdinalIgnoreCase);
+            // кнопка «Show hidden» нужна, только если что-то спрятано
+            ShowHiddenToggle.Visibility = MixerView.Visibility == Visibility.Visible && (hidden.Count > 0 || showHidden)
+                ? Visibility.Visible : Visibility.Collapsed;
             // в микшере — только текущее устройство вывода Windows
             var snaps = _app.Audio.Snapshot(Array.Empty<string>());
             RefreshSwitcher(snaps.FirstOrDefault()?.Info.Id);
@@ -108,14 +112,14 @@ namespace SoundControl
                 var s = snaps[i];
                 if (byId.TryGetValue(s.Info.Id, out var vm))
                 {
-                    vm.Update(s, showAll);
+                    vm.Update(s, showHidden, hidden);
                     int cur = _devices.IndexOf(vm);
                     if (cur != i) _devices.Move(cur, i);
                 }
                 else
                 {
                     vm = new DeviceVm(s);
-                    vm.Update(s, showAll);
+                    vm.Update(s, showHidden, hidden);
                     _devices.Insert(i, vm);
                 }
             }
@@ -206,15 +210,23 @@ namespace SoundControl
             }
         }
 
-        private void ShowAll_Changed(object sender, RoutedEventArgs e)
+        private void ShowHidden_Changed(object sender, RoutedEventArgs e)
         {
             if (!IsLoaded) return;
-            var s = _app.Settings;
-            s.ShowAllApps = ShowAllToggle.IsChecked == true;
-            _app.SaveSettings(s);
             _devices.Clear();
             Refresh();
             Dispatcher.BeginInvoke(new Action(() => { UpdateLayout(); PositionNearTray(); }), DispatcherPriority.Loaded);
+        }
+
+        /// <summary>Спрятать приложение из микшера или вернуть спрятанное.</summary>
+        private void HideApp_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is not AppVm app) return;
+            var s = _app.Settings;
+            if (s.HiddenApps.RemoveAll(k => string.Equals(k, app.Key, StringComparison.OrdinalIgnoreCase)) == 0)
+                s.HiddenApps.Add(app.Key);
+            _app.SaveSettings(s);
+            Refresh();
         }
 
         // ---------- Экран настроек ----------
@@ -252,7 +264,7 @@ namespace SoundControl
 
             MixerView.Visibility = Visibility.Collapsed;
             SwitcherPanel.Visibility = Visibility.Collapsed;
-            ShowAllToggle.Visibility = Visibility.Collapsed;
+            ShowHiddenToggle.Visibility = Visibility.Collapsed;
             SettingsButton.Visibility = Visibility.Collapsed;
             SettingsView.Visibility = Visibility.Visible;
             BackButton.Visibility = Visibility.Visible;
@@ -263,7 +275,6 @@ namespace SoundControl
             SettingsView.Visibility = Visibility.Collapsed;
             BackButton.Visibility = Visibility.Collapsed;
             MixerView.Visibility = Visibility.Visible;
-            ShowAllToggle.Visibility = Visibility.Visible;
             SettingsButton.Visibility = Visibility.Visible;
 
             _switchSignature = ""; // пересобрать переключатель (могли поменять устройства в настройках)

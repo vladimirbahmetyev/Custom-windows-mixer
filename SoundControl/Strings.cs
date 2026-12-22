@@ -25,9 +25,12 @@ namespace SoundControl
         public static string OutputDevice => T("Устройство вывода", "Output device");
         public static string SystemSounds => T("Системные звуки", "System sounds");
         public static string ToggleMute => T("Вкл/выкл звук", "Mute / unmute");
-        public static string ShowAllApps => T("Показать все приложения", "Show all apps");
-        public static string OnlyChanged => T("Только изменённые", "Only changed");
-        public static string AllAppsDefault => T("Все приложения на стандартной громкости", "All apps are at default volume");
+        public static string ShowHidden => T("Показать спрятанные", "Show hidden");
+        public static string HideHidden => T("Скрыть спрятанные", "Hide hidden");
+        public static string HideApp => T("Спрятать из микшера", "Hide from mixer");
+        public static string UnhideApp => T("Вернуть в микшер", "Show in mixer");
+        public static string NoAppsPlaying => T("Сейчас ни одно приложение не выводит звук", "No apps are playing sound right now");
+        public static string AllAppsHidden => T("Все приложения спрятаны", "All apps are hidden");
         public static string SwitchFailed(string e) => T($"Не удалось переключить устройство: {e}", $"Could not switch device: {e}");
 
         // ---- настройки

@@ -11,8 +11,8 @@ namespace SoundControl
         /// <summary>ID устройств вывода, которые показываются во флайауте. Пусто = только устройство по умолчанию.</summary>
         public List<string> VisibleDeviceIds { get; set; } = new();
 
-        /// <summary>false = показывать только приложения с изменённой громкостью (не 100% или выключен звук).</summary>
-        public bool ShowAllApps { get; set; } = false;
+        /// <summary>Спрятанные пользователем приложения (ключ — путь к exe в нижнем регистре или "#system").</summary>
+        public List<string> HiddenApps { get; set; } = new();
 
         /// <summary>Сам скачивать и ставить новые версии.</summary>
         public bool AutoUpdate { get; set; } = true;
