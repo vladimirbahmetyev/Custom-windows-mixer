@@ -204,6 +204,32 @@
                     <TextBlock Text="{x:Static local:L.General}" FontWeight="SemiBold" Margin="6,14,0,4"/>
                     <CheckBox x:Name="AutostartBox" Content="{x:Static local:L.StartWithWindows}" Click="Autostart_Click"/>
                     <CheckBox x:Name="AutoUpdateBox" Content="{x:Static local:L.AutoUpdate}" Click="AutoUpdate_Click"/>
+
+                    <!-- Хоткей: клик — записать новое сочетание -->
+                    <DockPanel Margin="6,8,0,0">
+                        <Button x:Name="HotkeyButton" DockPanel.Dock="Right" Click="Hotkey_Click" Focusable="False" Cursor="Hand"
+                                ToolTip="{x:Static local:L.HotkeyHint}" MinWidth="120">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="B" Background="#14FFFFFF" BorderBrush="#30FFFFFF" BorderThickness="1"
+                                            CornerRadius="4" Padding="10,5">
+                                        <ContentPresenter HorizontalAlignment="Center" TextElement.Foreground="{StaticResource Fg}"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="B" Property="Background" Value="#22FFFFFF"/>
+                                        </Trigger>
+                                        <Trigger Property="Tag" Value="recording">
+                                            <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <TextBlock Text="{x:Static local:L.HotkeyLabel}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock x:Name="HotkeyStatus" Text="{x:Static local:L.HotkeyTaken}" TextWrapping="Wrap" FontSize="11"
+                               Foreground="#FFFF9F7A" Margin="6,4,0,0" Visibility="Collapsed"/>
                     <TextBlock x:Name="VersionText" FontSize="11" Foreground="{StaticResource FgDim}" Margin="6,10,0,0"/>
                 </StackPanel>
             </ScrollViewer>

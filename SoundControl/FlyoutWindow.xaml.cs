@@ -57,7 +57,11 @@ namespace SoundControl
             Deactivated += (_, _) => HideFlyout();
             // Высота меняется, когда появляются/исчезают приложения — держим окно прижатым к трею.
             SizeChanged += (_, _) => { if (IsVisible) PositionNearTray(); };
-            PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) HideFlyout(); };
+            PreviewKeyDown += (_, e) =>
+            {
+                if (_recordingHotkey) RecordHotkey(e);
+                else if (e.Key == Key.Escape) HideFlyout();
+            };
         }
 
         public void Toggle()
@@ -89,6 +93,7 @@ namespace SoundControl
 
         private void HideFlyout()
         {
+            if (_recordingHotkey) StopRecording();
             if (!IsVisible) return;
             _poll.Stop();
             Hide();
@@ -261,6 +266,7 @@ namespace SoundControl
             SettingsDevices.ItemsSource = _choices;
             AutostartBox.IsChecked = Autostart.IsEnabled;
             AutoUpdateBox.IsChecked = _app.Settings.AutoUpdate;
+            UpdateHotkeyUi();
             VersionText.Text = L.VersionLine(Updater.CurrentVersionText, Updater.IsInstalled);
 
             MixerView.Visibility = Visibility.Collapsed;
@@ -293,6 +299,60 @@ namespace SoundControl
             var s = _app.Settings;
             s.VisibleDeviceIds = _choices.Where(c => c.IsChecked).Select(c => c.Id).ToList();
             _app.SaveSettings(s);
+        }
+
+        // ---------- Хоткей ----------
+
+        private bool _recordingHotkey;
+
+        private void UpdateHotkeyUi()
+        {
+            HotkeyButton.Content = _recordingHotkey ? L.HotkeyPress
+                : string.IsNullOrEmpty(_app.Settings.Hotkey) ? L.HotkeyOff : _app.Settings.Hotkey;
+            HotkeyButton.Tag = _recordingHotkey ? "recording" : null;
+            HotkeyStatus.Visibility = !_recordingHotkey && !_app.HotkeyOk ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void Hotkey_Click(object sender, RoutedEventArgs e)
+        {
+            if (_recordingHotkey) { StopRecording(); return; }
+            _recordingHotkey = true;
+            _app.SuspendHotkey();
+            Keyboard.Focus(this);
+            UpdateHotkeyUi();
+        }
+
+        private void StopRecording()
+        {
+            _recordingHotkey = false;
+            _app.ApplyHotkey();
+            UpdateHotkeyUi();
+        }
+
+        /// <summary>Записать нажатое сочетание: нужен хотя бы Ctrl, Alt или Win.</summary>
+        private void RecordHotkey(KeyEventArgs e)
+        {
+            e.Handled = true;
+            var key = e.Key == Key.System ? e.SystemKey : e.Key;
+            var mods = Keyboard.Modifiers;
+            if (Hotkey.IsModifierKey(key)) return; // ждём основную клавишу
+
+            if (mods == ModifierKeys.None && key == Key.Escape) { StopRecording(); return; }
+            if (mods == ModifierKeys.None && key is Key.Back or Key.Delete)
+            {
+                SaveHotkey("");
+                return;
+            }
+            if ((mods & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) == 0) return;
+            SaveHotkey(new Hotkey(mods, key).ToString());
+        }
+
+        private void SaveHotkey(string text)
+        {
+            var s = _app.Settings;
+            s.Hotkey = text;
+            _app.SaveSettings(s);
+            StopRecording();
         }
 
         private void AutoUpdate_Click(object sender, RoutedEventArgs e)

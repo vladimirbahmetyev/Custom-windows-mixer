@@ -65,10 +65,28 @@ namespace SoundControl
             _trayTimer.Tick += (_, _) => UpdateTrayIcon();
             _trayTimer.Start();
 
+            _hotkeys = new HotkeyService();
+            _hotkeys.Pressed += () => _flyout.Toggle();
+            ApplyHotkey();
+
             if (Updater.UpdatedFrom() is string prev)
                 Notify(L.UpdatedFromTo(prev, Updater.CurrentVersionText));
             Updater.Start();
         }
+
+        private HotkeyService? _hotkeys;
+
+        /// <summary>false — сочетание из настроек занято другой программой.</summary>
+        public bool HotkeyOk { get; private set; } = true;
+
+        /// <summary>Зарегистрировать хоткей из настроек заново.</summary>
+        public void ApplyHotkey()
+        {
+            if (_hotkeys != null) HotkeyOk = _hotkeys.Register(Hotkey.TryParse(Settings.Hotkey));
+        }
+
+        /// <summary>Снять хоткей на время записи нового сочетания (иначе нажатие откроет/закроет микшер).</summary>
+        public void SuspendHotkey() => _hotkeys?.Unregister();
 
         public Updater Updater => _updater ??= new Updater(this);
         private Updater? _updater;
@@ -148,6 +166,7 @@ namespace SoundControl
                 _tray.Dispose();
             }
             _trayEnumerator?.Dispose();
+            _hotkeys?.Dispose();
             Audio.Dispose();
             _singleInstance?.Dispose();
             base.OnExit(e);

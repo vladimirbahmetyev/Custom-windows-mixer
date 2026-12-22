@@ -41,6 +41,14 @@ namespace SoundControl
             "Отмеченные устройства появятся кнопками вверху микшера: клик делает устройство выводом звука Windows. Нужно отметить хотя бы два.",
             "Checked devices appear as buttons at the top of the mixer: a click makes the device the Windows sound output. Check at least two.");
         public static string General => T("Общее", "General");
+        public static string HotkeyLabel => T("Открыть микшер", "Open the mixer");
+        public static string HotkeyPress => T("Нажми сочетание…", "Press a shortcut…");
+        public static string HotkeyOff => T("Выключено", "Off");
+        public static string HotkeyHint => T(
+            "Клик — задать сочетание. Esc — отмена, Backspace — выключить.",
+            "Click to set a shortcut. Esc cancels, Backspace turns it off.");
+        public static string HotkeyTaken => T("Это сочетание занято другой программой — выбери другое.",
+            "This shortcut is taken by another app — pick another one.");
         public static string AutoUpdate => T("Обновляться автоматически", "Update automatically");
         public static string DefaultSuffix => T(" · по умолчанию", " · default");
         public static string DisconnectedDevice => T("Отключённое устройство", "Disconnected device");

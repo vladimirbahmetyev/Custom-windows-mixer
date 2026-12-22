@@ -34,6 +34,8 @@ entry in **Installed apps**, and starts with Windows unless you untick it.
 
 ## Usage
 
+- **Win+Alt+V** opens and closes the mixer from anywhere. Change or turn off the shortcut in
+  settings: click it under **Open the mixer**, then press a new one.
 - **Left click** the tray icon: the mixer for the current output device. Each app has a
   volume slider, a mute button (its icon) and, on hover, a hide button.
 - **Show hidden** at the bottom: hidden apps appear dimmed, click the eye to bring one back.

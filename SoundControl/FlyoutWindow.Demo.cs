@@ -84,6 +84,8 @@ namespace SoundControl
             SettingsDevices.ItemsSource = _choices;
             AutostartBox.IsChecked = true;
             AutoUpdateBox.IsChecked = true;
+            HotkeyButton.Content = Hotkey.Default;
+            HotkeyStatus.Visibility = Visibility.Collapsed;
             VersionText.Text = L.VersionLine(Updater.CurrentVersionText, installed: true);
 
             MixerView.Visibility = Visibility.Collapsed;

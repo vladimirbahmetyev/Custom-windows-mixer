@@ -14,6 +14,9 @@ namespace SoundControl
         /// <summary>Спрятанные пользователем приложения (ключ — путь к exe в нижнем регистре или "#system").</summary>
         public List<string> HiddenApps { get; set; } = new();
 
+        /// <summary>Глобальное сочетание для микшера ("Win+Alt+V"); пустая строка — выключено.</summary>
+        public string Hotkey { get; set; } = SoundControl.Hotkey.Default;
+
         /// <summary>Сам скачивать и ставить новые версии.</summary>
         public bool AutoUpdate { get; set; } = true;
 
