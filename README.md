@@ -1,39 +1,62 @@
-# SoundControl
+<p align="center">
+  <img src="installer/icon-256.png" width="96" alt="">
+</p>
 
-Свой микшер громкости для Windows в трее, в духе EarTrumpet.
+<h1 align="center">SoundControl</h1>
 
-- Клик по значку в трее открывает микшер: громкость и mute каждого выбранного устройства вывода и приложений на нём.
-- По умолчанию показываются только приложения, у которых громкость **изменена** (не 100% или выключен звук). Кнопкой внизу можно показать все.
-- Настройки (шестерёнка) прямо в том же окне: какие устройства показывать, автозапуск с Windows, автообновление.
-- Колёсико мыши над ползунком меняет громкость на ±2%.
-- Обновляется сам: раз в сутки проверяет `releases/latest.json` и тихо ставит новую версию.
+<p align="center">
+  A tray volume mixer for Windows: per-app volume for the current output device and one-click device switching.
+</p>
 
-## Скачать
+<p align="center">
+  <a href="https://github.com/vladimirbahmetyev/Custom-windows-mixer/actions/workflows/tests.yml"><img src="https://github.com/vladimirbahmetyev/Custom-windows-mixer/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/vladimirbahmetyev/Custom-windows-mixer/actions/workflows/release.yml"><img src="https://github.com/vladimirbahmetyev/Custom-windows-mixer/actions/workflows/release.yml/badge.svg" alt="Release"></a>
+</p>
 
-| Windows 10/11 x64 | Версия |
-|---|---|
-| [SoundControl-Setup.exe](https://github.com/vladimirbahmetyev/Custom-windows-mixer/raw/main/releases/SoundControl-Setup.exe) | <!--win-->ещё не собрано<!--/win--> |
+## Download
 
-Нужен [.NET Desktop Runtime 8](https://dotnet.microsoft.com/download/dotnet/8.0) или новее. Если его нет, установщик предложит скачать.
-Ставится для текущего пользователя, права администратора не нужны.
+| Platform | Installer | Version |
+|---|---|---|
+| Windows 10/11, x64 | [SoundControl-Setup.exe](https://github.com/vladimirbahmetyev/Custom-windows-mixer/raw/main/releases/SoundControl-Setup.exe) | <!--win-->not built yet<!--/win--> |
 
-## Сборка
+Requires [.NET Desktop Runtime 8](https://dotnet.microsoft.com/download/dotnet/8.0) or newer;
+the installer offers the download page if it is missing.
 
-```powershell
-winget install Microsoft.DotNet.SDK.8 JRSoftware.InnoSetup
-dotnet build SoundControl -c Release      # просто собрать и запустить SoundControl\bin\Release\...\SoundControl.exe
-.\build-windows.ps1                       # установщик → dist\SoundControl-Setup.exe
-```
+## Install
 
-## Релиз
+Run the installer. SmartScreen may warn about an unsigned app: **More info → Run anyway**.
+It installs for the current user (no admin rights), adds a Start menu shortcut and an
+entry in **Installed apps**, and starts with Windows unless you untick it.
 
-1. Поднять `<Version>` в [SoundControl/SoundControl.csproj](SoundControl/SoundControl.csproj).
-2. Запушить в `main`.
+## Usage
 
-GitHub Actions ([release.yml](.github/workflows/release.yml)) соберёт установщик, положит его в `releases/`, обновит `releases/latest.json` и версию в этом README. Установленные программы подхватят обновление в течение суток (или сразу — «Проверить обновления» в меню значка).
+- **Left click** the tray icon: the mixer for the current output device. Each app has a
+  volume slider, a mute button (its icon) and, on hover, a hide button.
+- **Show hidden** at the bottom: hidden apps appear dimmed, click the eye to bring one back.
+- **Output device** buttons on top switch the Windows default output. Pick which devices
+  appear there in settings (gear icon), at least two.
+- Mouse wheel over a slider: ±2%.
+- **Right click** the tray icon: settings, **Start with Windows**, the Windows volume mixer,
+  sound settings, **Check for updates**, exit.
 
-## Благодарности
+The UI is in Russian when the Windows display language is Russian, English otherwise.
 
-Иконка — «Sound 2» из [Software Mansion Curved Line Icons](https://www.svgrepo.com/svg/506325/sound-2), лицензия [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Нарисована заново кодом ([installer/make-icon.ps1](installer/make-icon.ps1), [IconHelper.cs](SoundControl/IconHelper.cs)), на `.ico` добавлен цветной фон.
+## How it works
 
-Работа со звуком — [NAudio](https://github.com/naudio/NAudio) (MIT).
+- Volumes come from the Windows Core Audio API (via [NAudio](https://github.com/naudio/NAudio)),
+  polled every 500 ms while the mixer is open. Sessions of one app are grouped by its exe.
+- Switching the output device uses `IPolicyConfig`, the interface the Sound control panel uses.
+- Settings live in `%AppData%\SoundControl\settings.json`.
+- Updates: once a day the app reads [releases/latest.json](releases/latest.json), downloads
+  the installer, checks its SHA-256 and runs it silently; the app restarts on the new version.
+
+## Development
+
+Build, release and commit rules: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Credits
+
+Icon: "Sound 2" from [Software Mansion Curved Line Icons](https://www.svgrepo.com/svg/506325/sound-2),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); redrawn in code
+([make-icon.ps1](installer/make-icon.ps1), [IconHelper.cs](SoundControl/IconHelper.cs)) with a colored
+background added. Audio: [NAudio](https://github.com/naudio/NAudio) (MIT).

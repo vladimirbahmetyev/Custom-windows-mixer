@@ -1,4 +1,4 @@
-﻿# Генерирует SoundControl\app.ico: белая звуковая волна на синем скруглённом квадрате.
+﻿# Генерирует SoundControl\app.ico и installer\icon-256.png: белая звуковая волна на синем скруглённом квадрате.
 # Волна — «Sound 2» из Software Mansion Curved Line Icons (CC BY 4.0, svgrepo.com/svg/506325).
 # Результат лежит в репозитории; запускать вручную, если захочется поменять иконку:
 #   powershell -ExecutionPolicy Bypass -File installer\make-icon.ps1
@@ -63,4 +63,9 @@ foreach ($p in $pngs) {
 }
 foreach ($p in $pngs) { $bw.Write([byte[]]$p[1]) }
 $bw.Close()
+
+# PNG 256 для README
+$png = Join-Path $PSScriptRoot 'icon-256.png'
+[System.IO.File]::WriteAllBytes($png, ($pngs | Where-Object { $_[0] -eq 256 })[1])
+Write-Host "Готово: $png"
 Write-Host "Готово: $out"
