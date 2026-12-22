@@ -63,6 +63,8 @@ jobs:
     if: needs.check.outputs.windows == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
+    outputs:
+      artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -88,13 +90,47 @@ jobs:
           }
           exit 1
       - uses: actions/upload-artifact@v7
+        id: unsigned
         with:
           name: windows
           path: dist/SoundControl-Setup.exe
           retention-days: 7
 
+  # Подпись через SignPath Foundation (бесплатно для open source). Включается переменной
+  # репозитория SIGNPATH_ORGANIZATION_ID (Settings → Secrets and variables → Actions → Variables)
+  # и секретом SIGNPATH_API_TOKEN; без них релиз выходит неподписанным, как раньше.
+  # Каждую подпись вручную одобряет approver в SignPath — job ждёт одобрения до ~5.5 часов.
+  sign:
+    needs: [check, windows]
+    if: vars.SIGNPATH_ORGANIZATION_ID != ''
+    concurrency:
+      group: release-sign
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'Custom-windows-mixer' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ needs.windows.outputs.artifact-id }}
+          parameters: |
+            version: "${{ needs.check.outputs.version }}"
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 19800
+          output-artifact-directory: dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-signed
+          path: dist/SoundControl-Setup.exe
+          retention-days: 7
+
   publish:
-    needs: [windows]
+    needs: [windows, sign]
+    # подписанный установщик, если подпись включена; иначе неподписанный
+    if: always() && needs.windows.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped')
     concurrency:
       group: publish-windows
       cancel-in-progress: false
@@ -108,7 +144,7 @@ jobs:
           ref: main
       - uses: actions/download-artifact@v8
         with:
-          name: windows
+          name: ${{ needs.sign.result == 'success' && 'windows-signed' || 'windows' }}
           path: dist
       - name: Выложить в releases/ и запушить
         run: |

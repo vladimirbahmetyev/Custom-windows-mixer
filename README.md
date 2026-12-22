@@ -25,10 +25,12 @@
 
 Requires [.NET Desktop Runtime 8](https://dotnet.microsoft.com/download/dotnet/8.0) or newer;
 the installer offers the download page if it is missing.
+Releases follow the [code signing policy](#code-signing-policy).
 
 ## Install
 
-Run the installer. SmartScreen may warn about an unsigned app: **More info → Run anyway**.
+Run the installer. Until signed releases build up reputation, SmartScreen may warn:
+**More info → Run anyway**.
 It installs for the current user (no admin rights), adds a Start menu shortcut and an
 entry in **Installed apps**, and starts with Windows unless you untick it.
 
@@ -60,9 +62,38 @@ The UI is in Russian when the Windows display language is Russian, English other
 - Updates: once a day the app reads [releases/latest.json](releases/latest.json), downloads
   the installer, checks its SHA-256 and runs it silently; the app restarts on the new version.
 
+## Privacy
+
+SoundControl collects no data and has no telemetry. Its only network traffic is the update
+check: once a day (and when you click **Check for updates**) it downloads
+`releases/latest.json` and, if there is a newer version, the installer from GitHub. GitHub
+sees an ordinary HTTPS request (your IP address and a `SoundControl-Updater/<version>`
+user agent); nothing else is sent. GitHub's handling of that request is covered by the
+[GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+
+Turn it off with **Update automatically** in settings; the app then makes no network
+requests unless you click **Check for updates**.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io),
+certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [vladimirbahmetyev](https://github.com/vladimirbahmetyev)
+- Approvers: [vladimirbahmetyev](https://github.com/vladimirbahmetyev)
+
+Installers are built from this repository by
+[GitHub Actions](.github/workflows/release.yml) on GitHub-hosted runners and signed only
+after manual approval of each release. Changes from other contributors are merged only
+after review.
+
 ## Development
 
 Build, release and commit rules: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE).
 
 ## Credits
 

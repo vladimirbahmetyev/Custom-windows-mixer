@@ -40,6 +40,19 @@ installer on `windows-latest`, then [publish.py](installer/publish.py) commits i
 README Download table. A newer version cancels the build of an older one. Re-run manually via
 Actions → Release → Run workflow (**force** rebuilds the current version).
 
+### Signing
+
+Installers are signed through [SignPath Foundation](https://signpath.org) (see the
+[code signing policy](README.md#code-signing-policy)). The `sign` job in release.yml runs only
+when the repository variable `SIGNPATH_ORGANIZATION_ID` and the secret `SIGNPATH_API_TOKEN`
+are set; optional variables `SIGNPATH_PROJECT_SLUG` (default `Custom-windows-mixer`) and
+`SIGNPATH_SIGNING_POLICY_SLUG` (default `release-signing`). The artifact configuration for
+the SignPath project is in [.signpath/artifact-configuration.xml](.signpath/artifact-configuration.xml).
+
+Every signing request needs manual approval in SignPath: approve it there after pushing a
+version bump. The job waits up to ~5.5 hours, then the release is not published; re-run
+the workflow to try again. Without the variable, releases go out unsigned.
+
 Installed copies check `latest.json` once a day and install the update silently; **Check for
 updates** in the tray menu does it at once.
 

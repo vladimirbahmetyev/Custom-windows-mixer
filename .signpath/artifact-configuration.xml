@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Artifact configuration for the SignPath project (copy it into SignPath when setting up the project).
+  The GitHub artifact "windows" is a zip with one file: the Inno Setup installer.
+  product-name / product-version are enforced, as SignPath Foundation requires;
+  "version" comes from the release workflow (<Version> in SoundControl.csproj).
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="SoundControl-Setup.exe" product-name="SoundControl" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

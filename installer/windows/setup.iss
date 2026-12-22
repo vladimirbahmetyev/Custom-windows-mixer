@@ -14,9 +14,15 @@ AppId={{8F3A6C21-5D4E-4B7A-9E12-3C6B0A7D9F45}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-AppPublisher=Vladimir
+AppPublisher=Vladimir Bahmetyev
 AppPublisherURL=https://github.com/vladimirbahmetyev/Custom-windows-mixer
 VersionInfoVersion={#AppVersion}
+; метаданные установщика: SignPath сверяет имя продукта и версию при подписи
+VersionInfoProductName={#AppName}
+VersionInfoProductVersion={#AppVersion}
+VersionInfoDescription={#AppName} Setup
+VersionInfoCompany=Vladimir Bahmetyev
+VersionInfoCopyright=Copyright (c) 2026 Vladimir Bahmetyev, MIT License
 DefaultDirName={localappdata}\Programs\SoundControl
 DisableDirPage=yes
 DisableProgramGroupPage=yes
@@ -44,8 +50,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Messages]
-ru.FinishedLabel=Готово! SoundControl запущен — его значок в трее рядом с часами (если не видно, загляни под стрелку «^»).
-en.FinishedLabel=Done! SoundControl is running: its icon is in the tray next to the clock (if you don't see it, look under the "^" arrow).
+ru.FinishedLabel=Готово! SoundControl запущен — его значок в трее рядом с часами (если не видно, загляни под стрелку «^»).%n%nРаз в сутки программа проверяет обновления на GitHub; больше она ничего не отправляет. Отключить: настройки → «Обновляться автоматически».
+en.FinishedLabel=Done! SoundControl is running: its icon is in the tray next to the clock (if you don't see it, look under the "^" arrow).%n%nOnce a day it checks GitHub for updates and sends nothing else. To turn this off: settings → "Update automatically".
 
 [CustomMessages]
 ru.DesktopIcon=Ярлык на рабочем столе
