@@ -15,8 +15,8 @@
     <!-- Версия релиза. Поднял её и запушил в main — CI соберёт установщик и выложит обновление. -->
     <Version>0.5.1</Version>
     <Product>SoundControl</Product>
-    <Company>Vladimir Bahmetyev</Company>
-    <Copyright>Copyright (c) 2026 Vladimir Bahmetyev, MIT License</Copyright>
+    <Company>Vladimir Bakhmetev</Company>
+    <Copyright>Copyright (c) 2026 Vladimir Bakhmetev, MIT License</Copyright>
     <!-- без +sha коммита в версии -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- работает на .NET Desktop Runtime 8 и новее (9, 10…) -->
