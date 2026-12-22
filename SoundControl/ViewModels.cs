@@ -164,6 +164,17 @@ namespace SoundControl
             EmptyText = s.Apps.Count == 0 ? L.NoAppsPlaying : L.AllAppsHidden;
         }
 
+        /// <summary>Демо-данные для скриншотов README (без настоящего устройства).</summary>
+        internal void SetDemo(float volume01, IEnumerable<(AppSnapshot snap, bool hidden)> apps)
+        {
+            UpdateFromSystem(volume01, false);
+            Apps.Clear();
+            foreach (var (snap, hidden) in apps)
+                Apps.Add(new AppVm(snap) { IsHidden = hidden });
+            HasNoApps = Apps.Count == 0;
+            EmptyText = L.NoAppsPlaying;
+        }
+
         protected override void ApplyVolume(float v01)
         {
             try { if (_device != null) _device.AudioEndpointVolume.MasterVolumeLevelScalar = v01; } catch { }

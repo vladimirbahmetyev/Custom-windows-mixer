@@ -13,6 +13,10 @@
   <a href="https://github.com/vladimirbahmetyev/Custom-windows-mixer/actions/workflows/release.yml"><img src="https://github.com/vladimirbahmetyev/Custom-windows-mixer/actions/workflows/release.yml/badge.svg" alt="Release"></a>
 </p>
 
+<p align="center">
+  <img src="docs/mixer.png" width="380" alt="The mixer: output device switcher, device volume and per-app volumes">
+</p>
+
 ## Download
 
 | Platform | Installer | Version |
@@ -40,6 +44,10 @@ entry in **Installed apps**, and starts with Windows unless you untick it.
   sound settings, **Check for updates**, exit.
 
 The UI is in Russian when the Windows display language is Russian, English otherwise.
+
+| Show hidden | Settings | Tray menu |
+|---|---|---|
+| <img src="docs/mixer-hidden.png" width="260" alt="Hidden apps shown dimmed with a button to bring them back"> | <img src="docs/settings.png" width="260" alt="Settings: devices for quick switch, start with Windows, auto-update"> | <img src="docs/tray-menu.png" width="200" alt="Tray icon menu"> |
 
 ## How it works
 

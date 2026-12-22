@@ -97,6 +97,7 @@ namespace SoundControl
 
         private void Refresh()
         {
+            if (_demo) return; // скриншоты: данные выставлены вручную
             bool showHidden = ShowHiddenToggle.IsChecked == true;
             var hidden = new HashSet<string>(_app.Settings.HiddenApps, StringComparer.OrdinalIgnoreCase);
             // кнопка «Show hidden» нужна, только если что-то спрятано
@@ -212,7 +213,7 @@ namespace SoundControl
 
         private void ShowHidden_Changed(object sender, RoutedEventArgs e)
         {
-            if (!IsLoaded) return;
+            if (!IsLoaded || _demo) return;
             _devices.Clear();
             Refresh();
             Dispatcher.BeginInvoke(new Action(() => { UpdateLayout(); PositionNearTray(); }), DispatcherPriority.Loaded);

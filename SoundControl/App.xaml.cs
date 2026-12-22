@@ -23,6 +23,15 @@ namespace SoundControl
 
         protected override void OnStartup(StartupEventArgs e)
         {
+            // SoundControl.exe --screenshots <папка> — скриншоты для README (демо-данные, английский)
+            int shot = Array.IndexOf(e.Args, "--screenshots");
+            if (shot >= 0)
+            {
+                System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("en-US");
+                Screenshots.Run(this, shot + 1 < e.Args.Length ? e.Args[shot + 1] : "docs");
+                return;
+            }
+
             _singleInstance = new Mutex(true, @"Local\SoundControl.SingleInstance", out bool created);
             if (!created)
             {

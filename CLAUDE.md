@@ -53,6 +53,8 @@ Co-Authored-By: ...
 - Keep the `<!--win-->` markers in the Download table: the release automation
   rewrites the version between them.
 - Keep the icon credit (CC BY 4.0 requires it).
+- Screenshots in `docs/` come from `SoundControl.exe --screenshots docs` (demo data, never the
+  author's real devices or apps); regenerate them when the UI changes visibly.
 - Update it in the same commit when behavior, commands or requirements change.
 
 ## Language

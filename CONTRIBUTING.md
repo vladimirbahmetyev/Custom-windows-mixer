@@ -12,6 +12,16 @@ A copy run from `bin\` does not update itself: only an installed copy (with `uni
 next to the exe) does. `SOUNDCONTROL_UPDATE_URL` points the updater at another `latest.json`
 for testing.
 
+README screenshots are rendered by the app itself from demo data (made-up devices, common
+apps; icons come from the apps installed on your machine), in English:
+
+```powershell
+dotnet build SoundControl -c Release
+SoundControl\bin\Release\net8.0-windows\SoundControl.exe --screenshots docs
+```
+
+Regenerate them in the same commit as a visible UI change.
+
 The icon is generated: `powershell -File installer\make-icon.ps1` writes `SoundControl\app.ico`
 and `installer\icon-256.png`.
 

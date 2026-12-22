@@ -92,6 +92,18 @@ namespace SoundControl
             _menu.IsOpen = true;
         }
 
+        /// <summary>Открыть меню для скриншота README (тёмная тема, автозапуск включён) и вернуть его.</summary>
+        internal ContextMenu OpenForScreenshot(Window host)
+        {
+            ApplyTheme(light: false);
+            _autostart.IsChecked = true;
+            _update.Header = L.UpdCheck;
+            _menu.PlacementTarget = host;
+            _menu.Placement = PlacementMode.Relative;
+            _menu.IsOpen = true;
+            return _menu;
+        }
+
         private void ApplyTheme(bool light)
         {
             static SolidColorBrush B(uint argb) => new(Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb));
