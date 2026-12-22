@@ -27,6 +27,14 @@ namespace SoundControl
         public bool IsChecked { get; set; }
     }
 
+    public class SwitchItem
+    {
+        public required string Id { get; init; }
+        public required string Label { get; init; }
+        public required string FullName { get; init; }
+        public bool IsCurrent { get; init; }
+    }
+
     public partial class FlyoutWindow : Window
     {
         private readonly App _app;
@@ -40,6 +48,7 @@ namespace SoundControl
             _app = app;
             InitializeComponent();
             DevicesList.ItemsSource = _devices;
+            SwitcherList.ItemsSource = _switch;
             ShowAllToggle.IsChecked = _app.Settings.ShowAllApps;
 
             // Пока окно открыто — обновляем громкости/список раз в 500 мс.
@@ -87,7 +96,9 @@ namespace SoundControl
         private void Refresh()
         {
             bool showAll = ShowAllToggle.IsChecked == true;
-            var snaps = _app.Audio.Snapshot(_app.Settings.VisibleDeviceIds);
+            // в микшере — только текущее устройство вывода Windows
+            var snaps = _app.Audio.Snapshot(Array.Empty<string>());
+            RefreshSwitcher(snaps.FirstOrDefault()?.Info.Id);
 
             var byId = _devices.ToDictionary(d => d.Id);
             for (int i = 0; i < snaps.Count; i++)
@@ -109,6 +120,60 @@ namespace SoundControl
             var ids = snaps.Select(s => s.Info.Id).ToHashSet();
             for (int i = _devices.Count - 1; i >= 0; i--)
                 if (!ids.Contains(_devices[i].Id)) _devices.RemoveAt(i);
+        }
+
+        // ---------- Переключатель устройств ----------
+
+        private readonly ObservableCollection<SwitchItem> _switch = new();
+        private string _switchSignature = "";
+
+        /// <summary>Кнопки устройств, отмеченных в настройках; текущее подсвечено.</summary>
+        private void RefreshSwitcher(string? currentId)
+        {
+            var chosen = _app.Settings.VisibleDeviceIds;
+            var active = chosen.Count == 0 ? new List<DeviceInfo>() :
+                _app.Audio.GetOutputDevices().Where(d => chosen.Contains(d.Id))
+                    .OrderBy(d => chosen.IndexOf(d.Id)).ToList();
+
+            string sig = currentId + "|" + string.Join("|", active.Select(d => d.Id + d.Name));
+            if (sig == _switchSignature) return;
+            _switchSignature = sig;
+
+            // Короткое имя — до скобок («Динамики»); если такие совпали — то, что в скобках.
+            static string Short(string n) { int i = n.IndexOf(" ("); return i > 0 ? n[..i] : n; }
+            static string Inner(string n)
+            {
+                int a = n.IndexOf('('), b = n.LastIndexOf(')');
+                return a >= 0 && b > a ? n[(a + 1)..b] : n;
+            }
+            var dup = active.GroupBy(d => Short(d.Name)).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+
+            _switch.Clear();
+            foreach (var d in active)
+                _switch.Add(new SwitchItem
+                {
+                    Id = d.Id,
+                    FullName = d.Name,
+                    Label = dup.Contains(Short(d.Name)) ? Inner(d.Name) : Short(d.Name),
+                    IsCurrent = d.Id == currentId,
+                });
+            SwitcherPanel.Visibility = _switch.Count >= 2 && MixerView.Visibility == Visibility.Visible
+                ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void Switch_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is not SwitchItem item || item.IsCurrent) return;
+            try
+            {
+                AudioService.SetDefaultDevice(item.Id);
+            }
+            catch (Exception ex)
+            {
+                _app.Notify($"Не удалось переключить устройство: {ex.Message}");
+            }
+            _devices.Clear();
+            Refresh();
         }
 
         private void PositionNearTray()
@@ -184,6 +249,7 @@ namespace SoundControl
             VersionText.Text = $"Версия {Updater.CurrentVersionText}" + (Updater.IsInstalled ? "" : " · запуск не из установщика");
 
             MixerView.Visibility = Visibility.Collapsed;
+            SwitcherPanel.Visibility = Visibility.Collapsed;
             ShowAllToggle.Visibility = Visibility.Collapsed;
             SettingsButton.Visibility = Visibility.Collapsed;
             SettingsView.Visibility = Visibility.Visible;
@@ -198,6 +264,7 @@ namespace SoundControl
             ShowAllToggle.Visibility = Visibility.Visible;
             SettingsButton.Visibility = Visibility.Visible;
 
+            _switchSignature = ""; // пересобрать переключатель (могли поменять устройства в настройках)
             _devices.Clear();
             Refresh();
             if (IsVisible) _poll.Start();

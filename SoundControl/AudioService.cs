@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using NAudio.CoreAudioApi;
 
 namespace SoundControl
@@ -137,6 +138,43 @@ namespace SoundControl
             }
             return result;
         }
+
+        /// <summary>Сделать устройство выводом Windows по умолчанию (для всех ролей: мультимедиа, консоль, связь).</summary>
+        public static void SetDefaultDevice(string deviceId)
+        {
+            var policy = (IPolicyConfig)new CPolicyConfigClient();
+            try
+            {
+                foreach (var role in new[] { Role.Console, Role.Multimedia, Role.Communications })
+                    Marshal.ThrowExceptionForHR(policy.SetDefaultEndpoint(deviceId, role));
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(policy);
+            }
+        }
+
+        // Недокументированный, но стабильный с Windows 7 интерфейс — им же пользуются панель звука,
+        // EarTrumpet и SoundSwitch. Важен только порядок методов в vtable: до SetDefaultEndpoint — 10 штук.
+        [ComImport, Guid("f8679f50-850a-41cf-9c72-430f290290c8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IPolicyConfig
+        {
+            [PreserveSig] int GetMixFormat();
+            [PreserveSig] int GetDeviceFormat();
+            [PreserveSig] int ResetDeviceFormat();
+            [PreserveSig] int SetDeviceFormat();
+            [PreserveSig] int GetProcessingPeriod();
+            [PreserveSig] int SetProcessingPeriod();
+            [PreserveSig] int GetShareMode();
+            [PreserveSig] int SetShareMode();
+            [PreserveSig] int GetPropertyValue();
+            [PreserveSig] int SetPropertyValue();
+            [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string deviceId, Role role);
+            [PreserveSig] int SetEndpointVisibility();
+        }
+
+        [ComImport, Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9")]
+        private class CPolicyConfigClient { }
 
         private (string name, string? path)? ResolveProcess(int pid)
         {
