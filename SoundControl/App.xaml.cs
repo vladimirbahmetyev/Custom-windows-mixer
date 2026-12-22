@@ -54,7 +54,7 @@ namespace SoundControl
 
             Updater.Changed += () => { if (_updateItem != null) _updateItem.Text = Updater.MenuText; };
             if (Updater.UpdatedFrom() is string prev)
-                Notify($"Обновлено: {prev} → {Updater.CurrentVersionText}");
+                Notify(L.UpdatedFromTo(prev, Updater.CurrentVersionText));
             Updater.Start();
         }
 
@@ -79,26 +79,26 @@ namespace SoundControl
         private Forms.ContextMenuStrip BuildMenu()
         {
             var menu = new Forms.ContextMenuStrip();
-            _updateItem = new Forms.ToolStripMenuItem("Проверить обновления", null, (_, _) => Updater.MenuAction());
+            _updateItem = new Forms.ToolStripMenuItem(L.UpdCheck, null, (_, _) => Updater.MenuAction());
             var versionItem = new Forms.ToolStripMenuItem($"SoundControl {Updater.CurrentVersionText}") { Enabled = false };
             menu.Opening += (_, _) => _updateItem.Text = Updater.MenuText;
-            var autostart = new Forms.ToolStripMenuItem("Запускать при старте Windows") { CheckOnClick = true };
+            var autostart = new Forms.ToolStripMenuItem(L.StartWithWindows) { CheckOnClick = true };
             menu.Opening += (_, _) => autostart.Checked = Autostart.IsEnabled;
             autostart.CheckedChanged += (_, _) =>
             {
                 if (autostart.Checked != Autostart.IsEnabled) Autostart.Set(autostart.Checked);
             };
 
-            menu.Items.Add("Настройки…", null, (_, _) => ShowSettings());
+            menu.Items.Add(L.MenuSettings, null, (_, _) => ShowSettings());
             menu.Items.Add(autostart);
             menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add("Микшер громкости Windows", null, (_, _) => StartProcess("sndvol.exe"));
-            menu.Items.Add("Параметры звука", null, (_, _) => StartProcess("ms-settings:sound"));
+            menu.Items.Add(L.WindowsMixer, null, (_, _) => StartProcess("sndvol.exe"));
+            menu.Items.Add(L.SoundSettings, null, (_, _) => StartProcess("ms-settings:sound"));
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add(versionItem);
             menu.Items.Add(_updateItem);
             menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add("Выход", null, (_, _) => Quit());
+            menu.Items.Add(L.Exit, null, (_, _) => Quit());
             return menu;
         }
 
@@ -134,7 +134,7 @@ namespace SoundControl
                     float v = ep.MasterVolumeLevelScalar;
                     bool muted = ep.Mute;
                     level = muted || v < 0.005f ? 0 : v < 0.34f ? 1 : v < 0.67f ? 2 : 3;
-                    tip = $"{dev.FriendlyName}: {(muted ? "без звука" : Math.Round(v * 100) + "%")}";
+                    tip = $"{dev.FriendlyName}: {(muted ? L.Muted : Math.Round(v * 100) + "%")}";
                 }
             }
             catch { }

@@ -94,7 +94,7 @@ namespace SoundControl
                         string key, name; string? path = null;
                         if (isSystem)
                         {
-                            key = "#system"; name = "Системные звуки";
+                            key = "#system"; name = L.SystemSounds;
                         }
                         else
                         {

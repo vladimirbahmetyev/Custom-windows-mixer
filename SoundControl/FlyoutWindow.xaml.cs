@@ -170,7 +170,7 @@ namespace SoundControl
             }
             catch (Exception ex)
             {
-                _app.Notify($"Не удалось переключить устройство: {ex.Message}");
+                _app.Notify(L.SwitchFailed(ex.Message));
             }
             _devices.Clear();
             Refresh();
@@ -235,18 +235,18 @@ namespace SoundControl
                 .Select(d => new DeviceChoice
                 {
                     Id = d.Id, Name = d.Name,
-                    Suffix = d.IsDefault ? " · по умолчанию" : "",
+                    Suffix = d.IsDefault ? L.DefaultSuffix : "",
                     IsChecked = selected.Contains(d.Id)
                 })
                 .ToList();
             // Отмеченные, но сейчас отключённые устройства не теряем.
             foreach (var id in _app.Settings.VisibleDeviceIds.Where(id => _choices.All(c => c.Id != id)))
-                _choices.Add(new DeviceChoice { Id = id, Name = "Отключённое устройство", Suffix = " · не подключено", IsChecked = true });
+                _choices.Add(new DeviceChoice { Id = id, Name = L.DisconnectedDevice, Suffix = L.NotConnectedSuffix, IsChecked = true });
 
             SettingsDevices.ItemsSource = _choices;
             AutostartBox.IsChecked = Autostart.IsEnabled;
             AutoUpdateBox.IsChecked = _app.Settings.AutoUpdate;
-            VersionText.Text = $"Версия {Updater.CurrentVersionText}" + (Updater.IsInstalled ? "" : " · запуск не из установщика");
+            VersionText.Text = L.VersionLine(Updater.CurrentVersionText, Updater.IsInstalled);
 
             MixerView.Visibility = Visibility.Collapsed;
             SwitcherPanel.Visibility = Visibility.Collapsed;

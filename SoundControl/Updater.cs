@@ -113,13 +113,13 @@ namespace SoundControl
         /// <summary>Текст пункта меню трея.</summary>
         public string MenuText => State switch
         {
-            UpdateState.Checking => "Проверяю обновления…",
-            UpdateState.Available when !IsInstalled => $"Есть версия {Latest?.Version} (обновление только для установленной)",
-            UpdateState.Available => $"Обновить до {Latest?.Version}",
-            UpdateState.Downloading => $"Скачиваю {Latest?.Version}" + (Progress is double p ? $" {Math.Round(p * 100)}%" : "…"),
-            UpdateState.Installing => $"Устанавливаю {Latest?.Version}…",
-            UpdateState.Error => Latest != null ? "Не удалось обновиться — повторить" : "Не удалось проверить — повторить",
-            _ => "Проверить обновления",
+            UpdateState.Checking => L.UpdChecking,
+            UpdateState.Available when !IsInstalled => L.UpdAvailableDev(Latest?.Version),
+            UpdateState.Available => L.UpdTo(Latest?.Version),
+            UpdateState.Downloading => L.UpdDownloading(Latest?.Version, Progress is double p ? $" {Math.Round(p * 100)}%" : "…"),
+            UpdateState.Installing => L.UpdInstalling(Latest?.Version),
+            UpdateState.Error => Latest != null ? L.UpdErrorRetry : L.CheckErrorRetry,
+            _ => L.UpdCheck,
         };
 
         /// <summary>Клик по пункту меню.</summary>
@@ -171,13 +171,13 @@ namespace SoundControl
                     SetState(UpdateState.Available);
                     if ((manual && !quietFound) || (!manual && !s.AutoUpdate))
                         _app.Notify(IsInstalled
-                            ? $"Доступна версия {entry.Version}. Обновить можно из меню значка в трее."
-                            : $"Доступна версия {entry.Version}. Это запуск не из установщика — обнови через git или поставь установщик.");
+                            ? L.UpdAvailableInstalled(entry.Version)
+                            : L.UpdAvailableNotInstalled(entry.Version));
                 }
                 else
                 {
                     SetState(UpdateState.Latest);
-                    if (manual) _app.Notify($"У тебя последняя версия ({CurrentVersionText}).");
+                    if (manual) _app.Notify(L.UpdLatest(CurrentVersionText));
                 }
             }
             catch (Exception e)
@@ -185,7 +185,7 @@ namespace SoundControl
                 Error = e.Message;
                 SetState(UpdateState.Error);
                 Debug.WriteLine($"[update] проверка не удалась: {e}");
-                if (manual) _app.Notify($"Не удалось проверить обновления: {e.Message}");
+                if (manual) _app.Notify(L.UpdCheckFailed(e.Message));
             }
         }
 
@@ -195,7 +195,7 @@ namespace SoundControl
             if (entry == null || State is not (UpdateState.Available or UpdateState.Error)) return;
             if (!IsInstalled)
             {
-                _app.Notify("Обновляться умеет только установленная программа.");
+                _app.Notify(L.UpdOnlyInstalled);
                 return;
             }
 
@@ -235,13 +235,13 @@ namespace SoundControl
                     if (!string.IsNullOrEmpty(entry.Sha256) && hex != entry.Sha256.ToLowerInvariant())
                     {
                         File.Delete(dst);
-                        throw new InvalidDataException("контрольная сумма скачанного установщика не совпала");
+                        throw new InvalidDataException(L.UpdBadChecksum);
                     }
                 }
 
                 Progress = null;
                 SetState(UpdateState.Installing);
-                _app.Notify($"Устанавливаю версию {entry.Version}, программа перезапустится.");
+                _app.Notify(L.UpdInstallingRestart(entry.Version));
                 await Task.Delay(2000);
 
                 // /SILENT — без вопросов, но с окном прогресса; после установки он запустит нас снова
@@ -258,7 +258,7 @@ namespace SoundControl
                 Error = e.Message;
                 Progress = null;
                 SetState(UpdateState.Error);
-                _app.Notify($"Не удалось обновиться: {e.Message}");
+                _app.Notify(L.UpdFailed(e.Message));
             }
         }
 

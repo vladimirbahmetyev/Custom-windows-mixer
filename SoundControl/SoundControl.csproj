@@ -13,7 +13,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
 
     <!-- Версия релиза. Поднял её и запушил в main — CI соберёт установщик и выложит обновление. -->
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Product>SoundControl</Product>
     <Company>Vladimir</Company>
     <!-- без +sha коммита в версии -->
