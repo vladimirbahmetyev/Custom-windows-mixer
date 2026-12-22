@@ -21,7 +21,7 @@
 
 | Platform | Installer | Version |
 |---|---|---|
-| Windows 10/11, x64 | [SoundControl-Setup.exe](https://github.com/vladimirbahmetyev/Custom-windows-mixer/raw/main/releases/SoundControl-Setup.exe) | <!--win-->0.5.0 · 2026-12-22<!--/win--> |
+| Windows 10/11, x64 | [SoundControl-Setup.exe](https://github.com/vladimirbahmetyev/Custom-windows-mixer/raw/main/releases/SoundControl-Setup.exe) | <!--win-->0.5.1 · 2026-12-22<!--/win--> |
 
 Requires [.NET Desktop Runtime 8](https://dotnet.microsoft.com/download/dotnet/8.0) or newer;
 the installer offers the download page if it is missing.
