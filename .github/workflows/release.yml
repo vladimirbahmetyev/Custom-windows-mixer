@@ -1,0 +1,117 @@
+# Сборка установщика для Windows и выкладка в releases/ (+ latest.json, README).
+# Срабатывает на push в main, если <Version> в SoundControl/SoundControl.csproj новее выложенной
+# в releases/latest.json. Вручную (Actions → Release → Run workflow) — можно пересобрать
+# текущую версию принудительно.
+# Установленные программы раз в сутки читают releases/latest.json и обновляются сами (Updater.cs).
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - SoundControl/**
+      - installer/**
+      - build-windows.ps1
+      - .github/workflows/release.yml
+      - .github/workflows/tests.yml
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Пересобрать, даже если версия уже выложена
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      windows: ${{ steps.v.outputs.windows }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        env:
+          FORCE: ${{ inputs.force || 'false' }}
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os, re
+          text = open("SoundControl/SoundControl.csproj", encoding="utf-8-sig").read()
+          version = re.search(r"<Version>\s*([^<\s]+)\s*</Version>", text).group(1)
+          try:
+              latest = json.load(open("releases/latest.json"))
+          except FileNotFoundError:
+              latest = {}
+          published = latest.get("windows", {}).get("version")
+          build = os.environ["FORCE"] == "true" or published != version
+          print(f"version={version}")
+          print(f"windows={'true' if build else 'false'}")
+          EOF
+          cat "$GITHUB_OUTPUT"
+
+  # установщик собираем, только если сборка/проверки прошли
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  windows:
+    needs: [check, tests]
+    concurrency:  # новая версия отменяет сборку старой: её всё равно не выложили бы
+      group: release-windows
+      cancel-in-progress: true
+    if: needs.check.outputs.windows == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+      - name: Сборка (до 2 попыток)
+        shell: pwsh
+        run: |
+          foreach ($i in 1, 2) {
+            Remove-Item -Recurse -Force dist -ErrorAction SilentlyContinue
+            try {
+              ./build-windows.ps1
+              if (Test-Path dist/SoundControl-Setup.exe) { exit 0 }
+            } catch { Write-Host $_ }
+            Write-Host "::warning::сборка Windows не удалась (попытка $i из 2)"
+            Start-Sleep 30
+          }
+          exit 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/SoundControl-Setup.exe
+          retention-days: 7
+
+  publish:
+    needs: [windows]
+    concurrency:
+      group: publish-windows
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: dist
+      - name: Выложить в releases/ и запушить
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 installer/publish.py dist/SoundControl-Setup.exe --push

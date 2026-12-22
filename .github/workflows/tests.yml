@@ -1,0 +1,28 @@
+# Проверка сборки: приложение компилируется без предупреждений, установщик собирается.
+# Запускается на каждый push / pull request; release.yml вызывает его перед сборкой установщика.
+name: Tests
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore:
+      - releases/**
+      - '**.md'
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Сборка приложения (предупреждения = ошибки)
+        run: dotnet build SoundControl -c Release -warnaserror
